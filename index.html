@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр входов</title>
+<script src="https://telegram.org/js/telegram-web-app.js?64"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@600&display=swap">
+<style>
+/* VOICE everyday training tool, theatrical but quiet
+   IDEA the exam ticket an actor pulls before an étude, lit on a dark stage between drapes
+   PICTURE the ticket itself: three huge values and a perforated stub with its number
+   COLOUR warm stage black, crimson drapes and labels, white paper, near-black ink
+   TYPE Oswald for values and numbers + Inter for labels and hints
+   LAYOUT laptop: title and hint, then the ticket with its stub on the right; phone: title, ticket with the stub at its foot, hint */
+:root{color-scheme:dark;--stage:#170a0d;--drape:#8c1628;--drape2:#520915;--paper:#fff;--ink:#17090c;--red:#a8142c;--soft:#6b585c;--line:#dccacd;--muted:#e3d3d5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--stage);color:#fff;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.disp{font-family:Oswald,"Roboto Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:-.01em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{--dw:clamp(0px,9vw,140px);--pad:clamp(16px,3vh,32px);position:relative;min-height:100%;display:grid;place-items:center;padding:calc(var(--pad) + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) calc(var(--dw) + max(16px,2.5vw)) calc(var(--pad) + var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px));background:radial-gradient(ellipse 62% 64% at 50% 56%,#401d23 0%,#170a0d00 72%),var(--stage);overflow:hidden;cursor:pointer}
+.drape{position:absolute;top:0;bottom:0;width:var(--dw);background:linear-gradient(90deg,#0000 50%,#000a),repeating-linear-gradient(90deg,var(--drape2) 0,var(--drape) 15px,var(--drape2) 30px)}
+.drape.l{left:0}
+.drape.r{right:0;transform:scaleX(-1)}
+.col{width:min(100%,1000px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"t h" "c c";align-items:end;gap:clamp(14px,2.4vh,26px) 24px}
+h1{grid-area:t;margin:0;font-size:clamp(28px,3.6vw,36px);line-height:1.05;color:#fff}
+.hint{grid-area:h;justify-self:end;max-width:54ch;margin:0;text-align:right;font-size:15px;line-height:1.4;color:var(--muted)}
+@media (hover:none){.keys{display:none}}
+@media (max-width:600px){.stage{--dw:0px}.drape{display:none}.col{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "h"}.hint{justify-self:center;text-align:center}}
+</style>
+<main class="stage" id="stage">
+<div class="drape l" aria-hidden="true"></div>
+<div class="drape r" aria-hidden="true"></div>
+<div class="col">
+<h1 class="disp">Тренажёр входов</h1>
+<p class="hint">Нажми в любом месте, чтобы вытянуть следующий билет.<span class="keys"><br>Клавиши: пробел или → вперёд, ← назад.</span></p>
+<style>
+.ticket{--stub:clamp(124px,13vw,156px);--cut:calc(100% - var(--stub));--m:radial-gradient(circle 14px at var(--cut) 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 14px at var(--cut) 100%,#0000 96%,#000) bottom/100% 51% no-repeat;grid-area:c;width:100%;display:grid;grid-template-columns:minmax(0,1fr) var(--stub);background:var(--paper);color:var(--ink);border-radius:18px;-webkit-mask:var(--m);mask:var(--m)}
+.ticket.next{animation:pull .32s cubic-bezier(.2,.7,.2,1)}
+.ticket.prev{animation:push .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes pull{from{transform:translateY(22px) rotate(-1.2deg);opacity:.2}to{transform:none;opacity:1}}
+@keyframes push{from{transform:translateY(-22px) rotate(1.2deg);opacity:.2}to{transform:none;opacity:1}}
+.rows{padding:clamp(14px,2.4vh,26px) clamp(20px,3.2vw,40px)}
+.row{padding-block:clamp(8px,1.5vh,14px)}
+.row+.row{border-top:1px solid var(--line)}
+.k{display:block;font-size:15px;font-weight:600;line-height:1.2;color:var(--red)}
+.v{display:block;margin-top:2px;font-size:var(--fs,clamp(36px,7vw,76px));line-height:1.08;overflow-wrap:anywhere}
+.stub{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:16px;padding:clamp(14px,2.4vh,26px) 12px;border-left:2px dashed var(--line);text-align:center}
+.cnt{display:flex;flex-direction:column;align-items:center}
+.num{margin:8px 0 2px;font-size:clamp(52px,6.2vw,80px);line-height:1;font-variant-numeric:tabular-nums}
+.of{font-size:15px;color:var(--soft)}
+.back{min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);font:500 15px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.back:hover:not(:disabled){background:#f8f0f2;border-color:#c7aab0}
+.back:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.back:disabled{opacity:.4;cursor:default}
+.meas{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;font-size:100px}
+@media (max-width:600px){.ticket{--cut:calc(100% - 72px);--m:radial-gradient(circle 14px at 0 var(--cut),#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% var(--cut),#0000 96%,#000) right/51% 100% no-repeat;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 72px}.stub{flex-direction:row;padding:0 16px 0 22px;border-left:0;border-top:2px dashed var(--line)}.cnt{flex-direction:row;align-items:baseline;gap:8px}.num{margin:0;font-size:34px}}
+</style>
+<section class="ticket" id="ticket" aria-label="Билет">
+<div class="rows" id="rows" aria-live="polite">
+<div class="row"><span class="k">Вход</span><span class="v disp" id="vhod">думая</span></div>
+<div class="row"><span class="k">Пристройка</span><span class="v disp" id="pris">сверху</span></div>
+<div class="row"><span class="k">Вес</span><span class="v disp" id="ves">с достоинством</span></div>
+</div>
+<div class="stub">
+<div class="cnt"><span class="k">Билет</span><span class="num disp" id="num">1</span><span class="of" id="of">из 48</span></div>
+<button class="back" id="back" type="button" aria-label="Предыдущий билет" disabled>← Назад</button>
+</div>
+</section>
+</div>
+</main>
+<script>
+{
+const VHOD = ['к делу', 'от дела', 'думая', 'ища'];
+const PRIS = ['сверху', 'снизу', 'наравне'];
+const VES = ['лёгкий', 'с достоинством', 'тяжёлый', 'ленивый'];
+
+const ALL = [];
+for (const a of VHOD) for (const b of PRIS) for (const c of VES) ALL.push([a, b, c]);
+const N = ALL.length;
+
+// Telegram: когда страница открыта как мини-апп, красим шапку в цвет сцены,
+// разворачиваем на весь экран и отключаем закрытие свайпом вниз.
+// В обычном браузере этот блок ничего не делает.
+const tg = window.Telegram && window.Telegram.WebApp;
+const tgOk = v => { try { return !!(tg && tg.isVersionAtLeast(v)); } catch (e) { return false; } };
+const tgTry = f => { try { f(); } catch (e) {} };
+if (tg) {
+  tgTry(() => tg.ready());
+  tgTry(() => tg.expand());
+  if (tgOk('6.1')) { tgTry(() => tg.setHeaderColor('#170a0d')); tgTry(() => tg.setBackgroundColor('#170a0d')); }
+  if (tgOk('7.10')) tgTry(() => tg.setBottomBarColor('#170a0d'));
+  if (tgOk('7.7')) tgTry(() => tg.disableVerticalSwipes());
+}
+const buzz = style => { if (tgOk('6.1')) tgTry(() => tg.HapticFeedback.impactOccurred(style)); };
+
+const rnd = n => {
+  const c = window.crypto;
+  if (c && c.getRandomValues) {
+    const u = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n;
+    do c.getRandomValues(u); while (u[0] >= lim);
+    return u[0] % n;
+  }
+  return Math.floor(Math.random() * n);
+};
+
+// Колода из всех 48 билетов: внутри круга ничего не повторяется,
+// и новый круг не начинается с билета, которым закончился прошлый.
+const shuffled = avoid => {
+  const d = ALL.map((_, i) => i);
+  for (let i = d.length - 1; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  if (d[0] === avoid) { const j = 1 + rnd(d.length - 1); [d[0], d[j]] = [d[j], d[0]]; }
+  return d;
+};
+
+// Колода хранится в браузере, поэтому после закрытия приложения
+// счёт продолжается с того же места.
+const KEY = 'vhody-deck-v1';
+let deck = [], k = 0;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  const okDeck = s && Array.isArray(s.deck) && s.deck.length === N && new Set(s.deck).size === N && s.deck.every(x => Number.isInteger(x) && x >= 0 && x < N);
+  if (okDeck && Number.isInteger(s.k) && s.k >= 0 && s.k <= N) { deck = s.deck; k = s.k; }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ deck, k })); } catch (e) {} };
+const draw = () => {
+  if (deck.length !== N || k >= N) { deck = shuffled(deck.length === N && k > 0 ? deck[k - 1] : -1); k = 0; }
+  const c = deck[k];
+  k++;
+  save();
+  return { c, n: k };
+};
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ticket = $('ticket'), rows = $('rows'), back = $('back'), num = $('num');
+const vals = [$('vhod'), $('pris'), $('ves')];
+$('of').textContent = 'из ' + N;
+
+const hist = [];
+let pos = -1;
+
+const show = dir => {
+  const { c, n } = hist[pos];
+  ALL[c].forEach((s, i) => { vals[i].textContent = s; });
+  num.textContent = String(n);
+  back.disabled = pos === 0;
+  ticket.classList.remove('next', 'prev');
+  void ticket.offsetWidth;
+  ticket.classList.add(dir);
+};
+
+const next = () => {
+  if (pos < hist.length - 1) pos++;
+  else { hist.push(draw()); pos = hist.length - 1; }
+  show('next');
+};
+
+const prev = () => {
+  if (pos <= 0) return false;
+  pos--;
+  show('prev');
+  return true;
+};
+
+stage.addEventListener('click', e => {
+  if (e.target.closest('button')) return;
+  next();
+  buzz('light');
+});
+back.addEventListener('click', e => {
+  if (prev()) buzz('soft');
+  if (e.detail) back.blur();
+});
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  const key = e.key;
+  if ((key === ' ' || key === 'Enter') && e.target.closest && e.target.closest('button')) return;
+  if ([' ', 'Enter', 'ArrowRight', 'ArrowDown', 'PageDown'].includes(key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(key)) { e.preventDefault(); prev(); }
+});
+
+// Один размер для всех трёх строк: самое длинное значение
+// («с достоинством») должно влезать в строку целиком.
+const meas = document.createElement('span');
+meas.className = 'disp meas';
+meas.setAttribute('aria-hidden', 'true');
+document.body.appendChild(meas);
+let ratio = 0;
+const fit = () => {
+  if (!ratio) {
+    let w = 0;
+    for (const s of [...VHOD, ...PRIS, ...VES]) { meas.textContent = s; w = Math.max(w, meas.getBoundingClientRect().width); }
+    ratio = w / 100;
+  }
+  const W = vals[0].clientWidth;
+  if (!ratio || !W) return;
+  const fs = Math.max(28, Math.min(120, Math.floor(W / ratio * 0.97), Math.floor(window.innerHeight * 0.12)));
+  rows.style.setProperty('--fs', fs + 'px');
+};
+const refit = () => { ratio = 0; fit(); };
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => fit()); ro.observe(rows); }
+window.addEventListener('resize', fit);
+if (document.fonts && document.fonts.load) {
+  document.fonts.load('600 100px Oswald', [...VHOD, ...PRIS, ...VES].join(' ')).then(refit, () => {});
+  if (document.fonts.ready) document.fonts.ready.then(refit, () => {});
+}
+
+next();
+fit();
+}
+</script>
+</body>
+</html>
